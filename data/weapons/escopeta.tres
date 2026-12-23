@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"escopeta"
+title = "Escopeta de riel"
+description = "Devastadora de cerca, corto alcance."
+order = 1
+damage = 2.6
+fire_rate = 1.7
+projectiles = 6
+spread = 34.0
+jitter = 4.0
+bullet_speed = 430.0
+bullet_life = 0.36
+color = Color(1, 0.8, 0.46, 1)
+sound = &"shotgun"
+recoil = 90.0
+shake = 2.5

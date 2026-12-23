@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"laser"
+title = "Láser de corte"
+description = "Ráfaga veloz que atraviesa enemigos."
+order = 2
+damage = 1.35
+fire_rate = 11.0
+jitter = 3.5
+bullet_speed = 640.0
+bullet_life = 0.8
+pierce = 2
+bullet_radius = 2.0
+color = Color(1, 0.36, 0.5, 1)
+sound = &"laser"
+recoil = 5.0
+shake = 0.3

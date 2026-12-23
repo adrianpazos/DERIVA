@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"impacto"
+title = "Estela iónica"
+description = "Esquivar a través de enemigos los daña."
+color = Color(0.7, 0.5, 1, 1)
+max_stack = 2
+add = {"dash_damage": 9}
+mult = {}
+heal = 0
+icon = PackedStringArray("......##", "#....##.", ".#..##..", "..######", "..######", ".#..##..", "#....##.", "......##")

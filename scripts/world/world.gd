@@ -1,0 +1,255 @@
+class_name World
+extends Node2D
+## Contiene la sala actual y todo lo que ocurre dentro de ella.
+
+signal room_entered(info: RoomInfo)
+signal room_cleared(info: RoomInfo)
+signal door_reached(dir: Vector2i)
+signal boss_appeared(boss: Enemy)
+signal boss_defeated
+signal player_died
+
+## La franja superior de la pantalla es para la interfaz.
+const TOP_MARGIN := 40.0
+const HEART_DROP := 0.05
+const HEART_ON_CLEAR := 0.45
+
+var map: Dictionary[Vector2i, RoomInfo] = {}
+var room: Room
+var player: Player
+var enemies: Array[Enemy] = []
+var fx := Fx.new()
+## Se activa durante el fundido entre salas.
+var transitioning := false
+
+var _entities := Node2D.new()
+var _bullets := Node2D.new()
+var _rng := RandomNumberGenerator.new()
+var _waves: Array[Array] = []
+var _shake := 0.0
+
+
+func _ready() -> void:
+	position.y = TOP_MARGIN
+	var ambient := CanvasModulate.new()
+	ambient.color = Color(0.5, 0.52, 0.66)
+	add_child(ambient)
+	add_child(_entities)
+	add_child(_bullets)
+	add_child(fx)
+
+
+func start(seed_value: int) -> void:
+	map = MapGenerator.generate(seed_value)
+	_fill_treasure()
+	player = Player.new()
+	player.world = self
+	_entities.add_child(player)
+	player.health.died.connect(_on_player_died)
+	enter_room(Vector2i.ZERO, Vector2i.ZERO)
+
+
+func enter_room(cell: Vector2i, moved: Vector2i) -> void:
+	for node in _entities.get_children():
+		if node != player:
+			node.queue_free()
+	for bullet in _bullets.get_children():
+		bullet.queue_free()
+	enemies.clear()
+	_waves.clear()
+	fx.clear()
+	if room:
+		room.queue_free()
+
+	var info := map[cell]
+	info.visited = true
+	_rng.seed = hash([Run.seed_value, cell])
+	room = Room.new()
+	room.setup(info)
+	add_child(room)
+	move_child(room, 0)
+	player.enter(Room.entry_point(-moved) if moved != Vector2i.ZERO else Room.SIZE / 2.0)
+	for data in info.pickups:
+		_add_pickup_node(data)
+
+	if not info.cleared:
+		if info.type == RoomInfo.Type.TREASURE:
+			info.cleared = true
+		else:
+			_begin_combat(info)
+	room_entered.emit(info)
+
+
+func _begin_combat(info: RoomInfo) -> void:
+	room.locked = true
+	Sfx.play(&"door")
+	player.health.shield = Run.stats.count("shield_per_room")
+	player.health.changed.emit()
+	if info.type == RoomInfo.Type.BOSS:
+		var boss := CoreBoss.new()
+		spawn_enemy(boss, Vector2(Room.SIZE.x / 2.0, 110))
+		boss_appeared.emit(boss)
+		return
+	_waves = plan_waves(info.distance, _rng)
+	_spawn_wave(_waves.pop_front())
+
+
+## Oleadas de una sala según su distancia al inicio.
+static func plan_waves(distance: int, rng: RandomNumberGenerator) -> Array[Array]:
+	var waves: Array[Array] = []
+	for i in (2 if distance <= 1 else 3):
+		var budget := mini(3 + distance + i, 10)
+		var wave: Array[StringName] = []
+		while budget > 0:
+			var options: Array[StringName] = [&"drone", &"drone"]
+			if budget >= 2:
+				options.append(&"turret")
+			if budget >= 3 and distance >= 2:
+				options.append(&"charger")
+			var pick := options[rng.randi_range(0, options.size() - 1)]
+			budget -= {&"drone": 1, &"turret": 2, &"charger": 3}[pick]
+			wave.append(pick)
+		waves.append(wave)
+	return waves
+
+
+func _spawn_wave(wave: Array) -> void:
+	for id: StringName in wave:
+		var enemy: Enemy
+		match id:
+			&"turret": enemy = Turret.new()
+			&"charger": enemy = Charger.new()
+			_: enemy = Drone.new()
+		spawn_enemy(enemy, room.random_floor(_rng, player.position, 130.0))
+
+
+func spawn_enemy(enemy: Enemy, at: Vector2) -> void:
+	enemy.world = self
+	enemy.position = at
+	enemies.append(enemy)
+	_entities.add_child(enemy)
+
+
+func spawn_bullet(bullet: Bullet) -> void:
+	bullet.world = self
+	_bullets.add_child(bullet)
+
+
+func clear_enemy_bullets() -> void:
+	for bullet: Bullet in _bullets.get_children():
+		if not bullet.friendly:
+			fx.burst(bullet.position, bullet.color, 3, 40.0)
+			bullet.queue_free()
+
+
+func remove_enemy(enemy: Enemy) -> void:
+	enemies.erase(enemy)
+	Run.kills += 1
+	if enemy is CoreBoss:
+		_on_boss_defeated()
+		return
+	if randf() < HEART_DROP:
+		drop_heart(enemy.position)
+	if not enemies.is_empty() or not room.locked or room.info.type == RoomInfo.Type.BOSS:
+		return
+	if not _waves.is_empty():
+		_spawn_wave(_waves.pop_front())
+	else:
+		_clear_room()
+
+
+func _clear_room() -> void:
+	room.info.cleared = true
+	room.locked = false
+	clear_enemy_bullets()
+	Sfx.play(&"door")
+	if _rng.randf() < HEART_ON_CLEAR:
+		drop_heart(room.random_floor(_rng, player.position, 40.0))
+	room_cleared.emit(room.info)
+
+
+func _on_boss_defeated() -> void:
+	room.info.cleared = true
+	clear_enemy_bullets()
+	for enemy in enemies.duplicate():
+		enemy.health.hurt(9999)
+	player.invulnerable = 99.0
+	boss_defeated.emit()
+
+
+func _on_player_died() -> void:
+	player_died.emit()
+
+
+# --- Objetos ---
+
+func _fill_treasure() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("tesoro-%d" % Run.seed_value)
+	for info: RoomInfo in map.values():
+		if info.type != RoomInfo.Type.TREASURE:
+			continue
+		var x := -48.0
+		for weapon in Run.all_weapons.slice(1):
+			info.pickups.append({"kind": &"weapon", "id": weapon.id, "pos": Room.SIZE / 2.0 + Vector2(x, 0)})
+			x += 96.0
+		info.pickups.append({"kind": &"heart", "id": &"", "pos": Room.SIZE / 2.0 + Vector2(0, 50)})
+
+
+func drop_heart(at: Vector2) -> void:
+	var data := {"kind": &"heart", "id": &"", "pos": at}
+	room.info.pickups.append(data)
+	_add_pickup_node(data)
+
+
+func _add_pickup_node(data: Dictionary) -> void:
+	var pickup := Pickup.new()
+	pickup.data = data
+	pickup.world = self
+	_entities.add_child(pickup)
+
+
+## Al elegir un arma del depósito, las demás se retiran.
+func take_pickup(pickup: Pickup) -> void:
+	room.info.pickups.erase(pickup.data)
+	pickup.queue_free()
+	if pickup.data.kind != &"weapon":
+		return
+	for node in _entities.get_children():
+		if node is Pickup and node != pickup and node.data.kind == &"weapon":
+			room.info.pickups.erase(node.data)
+			fx.burst(node.position, Color("566c86"), 12)
+			node.queue_free()
+
+
+# --- Consultas y efectos ---
+
+func nearest_enemy(from: Vector2, max_distance: float, skip: Array = []) -> Enemy:
+	var best: Enemy = null
+	var best_distance := max_distance
+	for enemy in enemies:
+		if not enemy.can_be_hit() or skip.has(enemy.get_instance_id()):
+			continue
+		var distance := enemy.position.distance_to(from)
+		if distance < best_distance:
+			best = enemy
+			best_distance = distance
+	return best
+
+
+func shake(amount: float) -> void:
+	_shake = minf(maxf(_shake, amount), 9.0)
+
+
+func _physics_process(_delta: float) -> void:
+	if transitioning or not is_instance_valid(player) or player.health.is_dead():
+		return
+	room.update_flow(player.position)
+	var dir := room.door_at(player.position)
+	if dir != Vector2i.ZERO:
+		door_reached.emit(dir)
+
+
+func _process(delta: float) -> void:
+	_shake = move_toward(_shake, 0.0, delta * 22.0)
+	position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.6 + Vector2(0, TOP_MARGIN)

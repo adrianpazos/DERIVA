@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"propulsores"
+title = "Propulsores"
+description = "Te mueves un 15 % más rápido."
+color = Color(0.45, 0.94, 0.97, 1)
+max_stack = 2
+add = {}
+mult = {"speed": 1.15}
+heal = 0
+icon = PackedStringArray("#...#...", "##..##..", ".##..##.", "..##..##", ".##..##.", "##..##..", "#...#...", "........")

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"perforante"
+title = "Punta de iridio"
+description = "Las balas atraviesan a 1 enemigo más."
+color = Color(0.94, 0.49, 0.34, 1)
+max_stack = 2
+add = {"pierce": 1}
+mult = {}
+heal = 0
+icon = PackedStringArray("...#....", "...##...", "########", "########", "...##...", "...#....", "........", "........")

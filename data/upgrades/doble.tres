@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"doble"
+title = "Cañón gemelo"
+description = "Un proyectil extra, pero 20 % menos de daño."
+color = Color(1, 0.8, 0.46, 1)
+max_stack = 2
+add = {"projectiles": 1}
+mult = {"damage": 0.8}
+heal = 0
+icon = PackedStringArray(".##..##.", ".##..##.", ".##..##.", ".##..##.", ".##..##.", "........", ".##..##.", ".##..##.")

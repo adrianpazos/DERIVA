@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pistola"
+title = "Pistola de plasma"
+description = "Precisa y confiable."
+order = 0
+damage = 3.0
+fire_rate = 5.0
+bullet_speed = 400.0
+color = Color(0.45, 0.94, 0.97, 1)
+sound = &"pistol"
+recoil = 14.0
+shake = 0.5
