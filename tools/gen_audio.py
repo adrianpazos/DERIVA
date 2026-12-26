@@ -139,6 +139,12 @@ def main():
     minor = [[0, 3, 7, 10], [-4, 0, 3, 7], [-7, -4, 0, 5], [-5, -2, 2, 7]]
     save("music_station", song(84, 8, minor, [0, None, 2, None, 4, None, 3, None, 5, None, 2, None, 1, None, None, None], False, 0.05), 0.6)
     save("music_boss", song(138, 8, [[0, 3, 7], [0, 3, 8], [1, 5, 8], [-2, 2, 5]], [0, 2, 3, 2, 4, 2, 3, 1], True, 0.09), 0.7)
+    save("crate", mix(tone(0.16, 700, 700, noise, 0.8, 5, lowpass=0.35), tone(0.1, 260, 120, square, 0.4, 5)), 0.6)
+    save("shard", tone(0.09, note(36), note(43), sine, 0.5, 3), 0.45)
+    save("block", mix(tone(0.12, 1500, 1100, square, 0.4, 5), tone(0.05, 3000, 3000, noise, 0.4, 6)), 0.5)
+    save("sniper", mix(tone(0.3, 1900, 180, saw, 0.6, 4, lowpass=0.6), tone(0.12, 900, 900, noise, 0.6, 5)), 0.7)
+    save("overload", mix(tone(1.1, 70, 900, saw, 0.4, 1, attack=0.05, lowpass=0.3), tone(0.9, 900, 900, noise, 0.8, 4, lowpass=0.2), tone(0.9, 170, 32, sine, 0.9, 3)), 0.9)
+    save("slam", mix(tone(0.5, 120, 30, sine, 0.9, 3), tone(0.3, 900, 900, noise, 0.7, 6, lowpass=0.2)), 0.9)
 
 
 if __name__ == "__main__":

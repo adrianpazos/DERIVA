@@ -31,6 +31,7 @@ el Núcleo que las controla. Si mueres, la siguiente estación será distinta.
 | Moverse | WASD o flechas |
 | Apuntar y disparar | Ratón, clic izquierdo |
 | Esquivar | Espacio, Shift o clic derecho |
+| Sobrecarga (con la barra llena) | F |
 | Tomar un arma | E |
 | Cambiar de arma | Q, rueda o 1-3 |
 | Ver el mapa | Tab |

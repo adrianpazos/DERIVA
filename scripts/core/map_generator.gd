@@ -9,10 +9,10 @@ const DIRS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vecto
 const ROOM_COUNT := 12
 const MIN_BOSS_DISTANCE := 4
 const MAX_ATTEMPTS := 500
-## Tamaños de las 9 salas de combate de cada partida.
+## Tamaños de las 8 salas de combate de cada partida.
 const SIZE_MIX: Array[RoomInfo.Size] = [
 	RoomInfo.Size.SMALL, RoomInfo.Size.SMALL, RoomInfo.Size.SMALL,
-	RoomInfo.Size.MEDIUM, RoomInfo.Size.MEDIUM, RoomInfo.Size.MEDIUM, RoomInfo.Size.MEDIUM,
+	RoomInfo.Size.MEDIUM, RoomInfo.Size.MEDIUM, RoomInfo.Size.MEDIUM,
 	RoomInfo.Size.LARGE, RoomInfo.Size.LARGE,
 ]
 
@@ -69,8 +69,23 @@ static func _assign_types(rooms: Dictionary[Vector2i, RoomInfo], rng: RandomNumb
 	var treasure := dead_ends[rng.randi_range(0, dead_ends.size() - 1)]
 	treasure.type = RoomInfo.Type.TREASURE
 
+	_place_miniboss(rooms, boss)
 	_assign_templates(rooms, rng)
+	for room: RoomInfo in rooms.values():
+		room.theme = rng.randi_range(0, Decor.THEMES.size() - 1)
 	return true
+
+
+## El minijefe va a mitad del camino hacia el jefe, así siempre se enfrenta.
+static func _place_miniboss(rooms: Dictionary[Vector2i, RoomInfo], boss: RoomInfo) -> void:
+	var room := boss
+	while room.distance > maxi(2, boss.distance / 2):
+		for dir in room.doors:
+			if rooms[room.cell + dir].distance < room.distance:
+				room = rooms[room.cell + dir]
+				break
+	room.type = RoomInfo.Type.MINIBOSS
+	room.size = RoomInfo.Size.MEDIUM
 
 
 ## Reparte tamaños y plantillas sin repetir mientras alcancen. Las salas junto

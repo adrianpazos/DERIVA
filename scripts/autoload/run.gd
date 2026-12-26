@@ -150,7 +150,7 @@ func _setup_input() -> void:
 	var keys := {
 		&"move_up": [KEY_W, KEY_UP], &"move_down": [KEY_S, KEY_DOWN],
 		&"move_left": [KEY_A, KEY_LEFT], &"move_right": [KEY_D, KEY_RIGHT],
-		&"dash": [KEY_SPACE, KEY_SHIFT], &"interact": [KEY_E], &"next_weapon": [KEY_Q],
+		&"dash": [KEY_SPACE, KEY_SHIFT], &"interact": [KEY_E], &"overload": [KEY_F], &"next_weapon": [KEY_Q],
 		&"pause": [KEY_ESCAPE, KEY_P], &"fullscreen": [KEY_F11], &"map": [KEY_TAB],
 		&"slot_1": [KEY_1], &"slot_2": [KEY_2], &"slot_3": [KEY_3],
 	}

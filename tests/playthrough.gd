@@ -23,6 +23,9 @@ var _shot_index := 0
 var _shot_wait := 0.0
 var _boss_start := 0.0
 var _hits_before_boss := 0
+var _foreman_hits := 0
+var _foreman_start := 0.0
+var _foreman_report := ""
 
 
 func _ready() -> void:
@@ -60,7 +63,15 @@ func _next() -> void:
 	main.start_run(seed_value)
 	main.world.player.health.damaged.connect(_on_hit)
 	main.world.room_entered.connect(func(_info: RoomInfo) -> void: _elapsed = 0.0)
-	main.world.boss_appeared.connect(func(_boss: Enemy) -> void:
+	_foreman_report = "sin capataz"
+	main.world.room_cleared.connect(func(info: RoomInfo) -> void:
+		if info.type == RoomInfo.Type.MINIBOSS:
+			_foreman_report = "capataz %s (%d)" % [Run.format_time(Run.time - _foreman_start), _hits - _foreman_hits])
+	main.world.boss_appeared.connect(func(boss: Enemy) -> void:
+		if boss is Foreman:
+			_foreman_hits = _hits
+			_foreman_start = Run.time
+			return
 		_boss_start = Run.time
 		_hits_before_boss = _hits)
 
@@ -117,7 +128,7 @@ func _report(result: String) -> void:
 	for info: RoomInfo in main.world.map.values():
 		rooms += int(info.cleared)
 	var boss := "jefe %s (%d golpes)" % [Run.format_time(Run.time - _boss_start), _hits - _hits_before_boss] if _boss_start > 0.0 else "sin jefe"
-	print("semilla %d: %s | %s | %d golpes | salas %d | %s | %d destruidos, %.0f por minuto" % [Run.seed_value, result, Run.format_time(Run.time), _hits, rooms, boss, Run.kills, Run.kills / maxf(Run.time, 1.0) * 60.0])
+	print("semilla %d: %s | " % [Run.seed_value, result] + _foreman_report + " | %s | %d golpes | salas %d | %s | %d destruidos, %.0f por minuto" % [Run.format_time(Run.time), _hits, rooms, boss, Run.kills, Run.kills / maxf(Run.time, 1.0) * 60.0])
 
 
 func _capture(label: String) -> void:

@@ -11,6 +11,7 @@ func play(player: Player) -> void:
 	player.wants_fire = false
 	player.wants_dash = false
 	player.wants_interact = false
+	player.wants_overload = false
 	if world.enemies.is_empty():
 		player.move_input = _explore(player)
 		player.aim_point = player.position + player.move_input * 50.0
@@ -54,6 +55,11 @@ func _fight(player: Player) -> void:
 			move += (side.normalized() if side.length() > 0.5 else bullet.velocity.orthogonal().normalized()) * 2.2
 			if ahead < 22.0:
 				player.wants_dash = true
+	# Se aleja de los barriles a punto de estallar.
+	for prop: Prop in world.room.blocked.values():
+		if prop._fuse > 0.0 and prop.position.distance_to(player.position) < Prop.BLAST_RADIUS + 15.0:
+			move += prop.position.direction_to(player.position) * 3.0
+	player.wants_overload = world.enemies.size() >= 4 or world.enemies.any(func(e: Enemy) -> bool: return e.title != "")
 	move += (world.room.size / 2.0 - player.position) / world.room.size * 1.6
 	var probe := player.position + move.normalized() * 14.0
 	if world.room.hazard_at(probe):

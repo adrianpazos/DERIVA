@@ -9,11 +9,16 @@ pueden cambiar. La 1.0.0 será la primera versión estable.
 
 - Salas de tres tamaños, con la cámara más cerca en las pequeñas y medianas.
 - 11 distribuciones de sala nuevas.
+- 4 ambientes: Mantenimiento, Hidroponía, Fundición y Dormitorios.
+- Cajas que se rompen y barriles que explotan.
+- Sobrecarga (F): se carga con los fragmentos que sueltan enemigos y cajas.
+- 3 enemigos: francotirador, divisor y escudero.
+- El Capataz, un minijefe a mitad del mapa.
 
 ### Cambiado
 
 - Más enemigos por oleada, y la siguiente llega antes de terminar la actual.
-- Se encuentra más energía para recuperar vida.
+- Se empieza con 8 de vida en lugar de 6 y se encuentra más energía para recuperarla.
 
 ## [0.1.0] - 2026-12-22
 

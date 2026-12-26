@@ -14,6 +14,7 @@ func _ready() -> void:
 	_test_same_seed_same_map()
 	_test_templates()
 	_test_waves()
+	_test_props()
 	_test_health()
 	_test_upgrades()
 	_test_seed_parsing()
@@ -44,14 +45,14 @@ func _test_maps() -> void:
 				check(info.doors.size() == 1, "semilla %d: el jefe tiene una sola puerta" % seed_value)
 			for dir in info.doors:
 				check(map.has(info.cell + dir) and map[info.cell + dir].doors.has(-dir), "semilla %d: puerta sin pareja" % seed_value)
-		check(totals.get(RoomInfo.Type.START) == 1 and totals.get(RoomInfo.Type.BOSS) == 1 and totals.get(RoomInfo.Type.TREASURE) == 1, "semilla %d: salas especiales" % seed_value)
+		check(totals.get(RoomInfo.Type.START) == 1 and totals.get(RoomInfo.Type.BOSS) == 1 and totals.get(RoomInfo.Type.TREASURE) == 1 and totals.get(RoomInfo.Type.MINIBOSS) == 1, "semilla %d: salas especiales" % seed_value)
 		var sizes := {}
 		for info: RoomInfo in map.values():
 			if info.type == RoomInfo.Type.COMBAT:
 				sizes[info.size] = sizes.get(info.size, 0) + 1
 				check(info.template in RoomTemplates.indices(info.size), "semilla %d: plantilla de otro tamaño" % seed_value)
 				check(info.distance > 1 or info.size != RoomInfo.Size.LARGE, "semilla %d: sala grande junto al inicio" % seed_value)
-		check(sizes == {RoomInfo.Size.SMALL: 3, RoomInfo.Size.MEDIUM: 4, RoomInfo.Size.LARGE: 2}, "semilla %d: mezcla de tamaños" % seed_value)
+		check(sizes == {RoomInfo.Size.SMALL: 3, RoomInfo.Size.MEDIUM: 3, RoomInfo.Size.LARGE: 2}, "semilla %d: mezcla de tamaños" % seed_value)
 		check(boss_distance == farthest, "semilla %d: el jefe está en la sala más lejana" % seed_value)
 		check(_reachable_rooms(map) == map.size(), "semilla %d: hay salas aisladas" % seed_value)
 
@@ -79,11 +80,13 @@ func _test_same_seed_same_map() -> void:
 
 ## Todo el suelo de cada plantilla debe estar conectado con las cuatro puertas.
 func _test_templates() -> void:
-	for i in RoomTemplates.combat().size() + 1:
+	for i in RoomTemplates.combat().size() + 2:
 		var info := RoomInfo.new(Vector2i.ZERO)
 		info.template = i
 		if i == RoomTemplates.combat().size():
 			info.type = RoomInfo.Type.BOSS
+		elif i > RoomTemplates.combat().size():
+			info.type = RoomInfo.Type.MINIBOSS
 		info.doors.assign(MapGenerator.DIRS)
 		var quarter := RoomTemplates.for_room(info)
 		var expected: int = {6: 13, 7: 15, 9: 19}.get(quarter.size(), 0)
@@ -112,6 +115,39 @@ func _test_waves() -> void:
 			for i in 50:
 				for wave in World.plan_waves(info, rng):
 					check(not wave.is_empty() and wave.size() <= World.BUDGET[size] + 5, "oleada fuera de rango")
+
+
+## Cajas y barriles nunca deben cerrar un paso ni tapar una entrada.
+func _test_props() -> void:
+	var rng := RandomNumberGenerator.new()
+	for i in RoomTemplates.combat().size():
+		for attempt in 12:
+			rng.seed = attempt
+			var info := RoomInfo.new(Vector2i.ZERO)
+			info.template = i
+			for size: RoomInfo.Size in RoomInfo.Size.values():
+				if i in RoomTemplates.indices(size):
+					info.size = size
+			info.doors.assign(MapGenerator.DIRS)
+			var room := Room.new()
+			room.setup(info)
+			room.furnish(rng)
+			check(info.props.size() >= 5, "plantilla %d: solo %d objetos" % [i, info.props.size()])
+			var prop := Prop.new()
+			for data in info.props:
+				room.set_prop(data.cell, prop)
+			room.update_flow(room.entry_point(Vector2i.UP))
+			for y in range(1, room.grid.y - 1):
+				for x in range(1, room.grid.x - 1):
+					if not room.is_solid(Vector2i(x, y)):
+						check(room._flow[y * room.grid.x + x] < Room.UNREACHABLE, "plantilla %d: objetos cierran el paso" % i)
+			for dir in MapGenerator.DIRS:
+				check(room.box_free(room.entry_point(dir), Player.HALF), "plantilla %d: objeto en la entrada" % i)
+			for n in 40:
+				var spot := room.random_floor(rng, room.size / 2.0, 100.0)
+				check(not room.is_solid_at(spot), "plantilla %d: un enemigo aparece dentro de un objeto" % i)
+			prop.free()
+			room.free()
 
 
 func _test_health() -> void:

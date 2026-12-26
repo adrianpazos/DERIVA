@@ -58,6 +58,10 @@ func _advance(motion: Vector2) -> bool:
 	var steps := maxi(1, ceili(motion.length() / 5.0))
 	var step := motion / steps
 	for i in steps:
+		var prop := world.room.prop_at(position + step)
+		if prop:
+			prop.take_hit(damage)
+			return false
 		var hit_x := world.room.is_solid_at(position + Vector2(step.x, 0))
 		var hit_y := world.room.is_solid_at(position + Vector2(0, step.y))
 		if not hit_x and not hit_y and world.room.is_solid_at(position + step):

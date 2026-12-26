@@ -14,6 +14,10 @@ var spawn_time := 0.8
 var knockback_factor := 1.0
 var sprite_id: StringName
 var death_size := 1.0
+## Fragmentos que suelta al morir.
+var shards := 1
+## Nombre para la barra de vida de los jefes.
+var title := ""
 
 var _spawn_left := 0.0
 var _flash := 0.0
@@ -42,11 +46,20 @@ func can_be_hit() -> bool:
 
 
 func take_hit(damage: float, direction: Vector2) -> void:
-	_flash = 0.08
-	_knockback += direction * 70.0 * knockback_factor
-	world.fx.text(position + Vector2(randf_range(-6, 6), -12), str(maxi(1, roundi(damage))), Color.WHITE)
+	Enemy.apply_hit(self, damage, direction)
+
+
+static func apply_hit(enemy: Enemy, damage: float, direction: Vector2) -> void:
+	enemy._flash = 0.08
+	enemy._knockback += direction * 70.0 * enemy.knockback_factor
+	enemy.world.fx.text(enemy.position + Vector2(randf_range(-6, 6), -12), str(maxi(1, roundi(damage))), Color.WHITE)
 	Sfx.play(&"hit", -8.0)
-	health.hurt(damage)
+	enemy.health.hurt(damage)
+
+
+## Daño de una explosión: ningún escudo lo detiene.
+func take_blast(damage: float, direction: Vector2) -> void:
+	Enemy.apply_hit(self, damage, direction)
 
 
 func _physics_process(delta: float) -> void:

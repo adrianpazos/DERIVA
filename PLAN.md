@@ -154,6 +154,16 @@ para tan pocos enemigos y el juego se vuelve repetitivo.
 - 11 plantillas nuevas: 5 pequeñas y 6 medianas. Con las grandes suman 21.
 - Cada partida mezcla 3 salas pequeñas, 4 medianas y 2 grandes.
 
+### Salas con vida
+
+Después de probar la etapa 1, las salas aún se sentían vacías y al juego "le faltaba algo".
+
+- **4 ambientes:** Mantenimiento, Hidroponía, Fundición y Dormitorios, con su color y objetos.
+- **Cajas** que se rompen y **barriles** que explotan: sirven de cobertura y de arma.
+- **Fragmentos:** los sueltan los enemigos y las cajas, y cargan la **sobrecarga** (F), una
+  onda que borra las balas y daña a todos.
+- Cada sala combina drones con dos tipos de enemigo más, para que no se sientan iguales.
+
 ### Enemigos
 
 | Enemigo | Qué hace | Cómo se vence |
@@ -181,7 +191,7 @@ El Capataz ocupa una sala a mitad del mapa y da una mejora rara garantizada.
 | Etapa | Resultado |
 |---|---|
 | 1. Salas (hecha) | Tamaños, cámara y nuevo ritmo de oleadas. **Prueba de Adrián** |
-| 2. Enemigos | Los tres nuevos y el Capataz. **Prueba de Adrián** |
+| 2. Enemigos y ambientes (hecha) | Los tres nuevos y el Capataz. **Prueba de Adrián** |
 | 3. Armas y mejoras | 2 armas y 8 mejoras |
 | 4. Equilibrio | Ajustes con el bot y con partidas reales |
 | 5. Publicación | Historial de cambios, README, GIF y Release |

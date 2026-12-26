@@ -20,6 +20,7 @@ func _init() -> void:
 	radius = 8.0
 	color = Color("ef7d57")
 	knockback_factor = 0.0
+	shards = 2
 
 
 func _act(delta: float) -> void:

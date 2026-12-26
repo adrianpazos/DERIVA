@@ -50,21 +50,33 @@ func _draw() -> void:
 func _draw_health(player: Player) -> void:
 	var health := player.health
 	var critical := health.current <= Player.LOW_HP
+	# Con mucha vida las celdas se estrechan para no tapar las armas.
+	var pitch := minf(11.0, 126.0 / (health.maximum + health.shield))
+	var cell := Vector2(pitch - 2.0, 12)
 	var x := 10.0
 	for i in int(health.maximum):
 		var filled := i < int(health.current)
-		draw_rect(Rect2(x, 8, 9, 12), Color("262b44"))
+		draw_rect(Rect2(Vector2(x, 8), cell), Color("262b44"))
 		if filled:
 			var color := Color("5bd97e")
 			if critical:
 				color = Color("ff6b81").lerp(Color("8a2f45"), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.01))
-			draw_rect(Rect2(x + 1, 9, 7, 10), color)
-			draw_rect(Rect2(x + 1, 9, 7, 2), Color(1, 1, 1, 0.45))
-		x += 11.0
+			draw_rect(Rect2(Vector2(x + 1, 9), cell - Vector2(2, 2)), color)
+			draw_rect(Rect2(x + 1, 9, cell.x - 2, 2), Color(1, 1, 1, 0.45))
+		x += pitch
 	for i in health.shield:
-		draw_rect(Rect2(x, 8, 9, 12), Color("73eff7"))
-		draw_rect(Rect2(x + 2, 10, 5, 8), Color("0b0e1c"))
-		x += 11.0
+		draw_rect(Rect2(Vector2(x, 8), cell), Color("73eff7"))
+		draw_rect(Rect2(Vector2(x + 2, 10), cell - Vector2(4, 4)), Color("0b0e1c"))
+		x += pitch
+	# Energía para la sobrecarga.
+	var full := player.energy >= Player.MAX_ENERGY
+	draw_rect(Rect2(10, 32, 64, 4), Color("262b44"))
+	var gold := Color("ffcd75")
+	if full and int(Time.get_ticks_msec() / 150) % 2 == 0:
+		gold = Color.WHITE
+	draw_rect(Rect2(10, 32, 64 * player.energy / Player.MAX_ENERGY, 4), gold)
+	if full:
+		_draw_text(Vector2(78, 36), "[F] Sobrecarga", gold, 8)
 	# Barra de recarga del esquive.
 	var ready := player.dash_ratio()
 	draw_rect(Rect2(10, 25, 64, 5), Color("262b44"))
@@ -116,7 +128,7 @@ func _draw_big_map() -> void:
 			bounds = bounds.expand(info.cell)
 	var step := Vector2(44, 28)
 	_draw_map(Vector2(320, 200) - bounds.get_center() * step, step, Vector2(34, 18), Rect2(0, 40, 640, 320))
-	_draw_text(Vector2(0, 350), "Rojo: el Núcleo   ·   Amarillo: depósito de armas   ·   Oscuro: sin explorar", DIM.lightened(0.3), 9, HORIZONTAL_ALIGNMENT_CENTER, 640)
+	_draw_text(Vector2(0, 350), "Rojo: el Núcleo   ·   Naranja: el Capataz   ·   Amarillo: depósito de armas   ·   Oscuro: sin explorar", DIM.lightened(0.3), 9, HORIZONTAL_ALIGNMENT_CENTER, 640)
 
 
 func _draw_map(origin: Vector2, step: Vector2, size: Vector2, clip: Rect2) -> void:
@@ -136,6 +148,8 @@ func _draw_map(origin: Vector2, step: Vector2, size: Vector2, clip: Rect2) -> vo
 		var color := Color("8b9bb4")
 		if info.type == RoomInfo.Type.BOSS:
 			color = Color("d6405a")
+		elif info.type == RoomInfo.Type.MINIBOSS:
+			color = Color("ff8a4a")
 		elif info.type == RoomInfo.Type.TREASURE:
 			color = Color("ffcd75")
 		if not info.visited:
@@ -160,7 +174,7 @@ func _draw_boss_bar() -> void:
 	draw_rect(rect.grow(2), Color("0b0e1c"))
 	draw_rect(Rect2(rect.position, Vector2(rect.size.x * boss.health.ratio(), rect.size.y)), Color("ff4d6d"))
 	draw_rect(Rect2(rect.get_center().x, rect.position.y, 1, rect.size.y), Color("0b0e1c"))
-	_draw_text(Vector2(170, 336), "EL NÚCLEO", Color.WHITE, 9, HORIZONTAL_ALIGNMENT_CENTER, 300)
+	_draw_text(Vector2(170, 336), boss.title, Color.WHITE, 9, HORIZONTAL_ALIGNMENT_CENTER, 300)
 
 
 func _draw_text(at: Vector2, text: String, color: Color, font_size := 9, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:

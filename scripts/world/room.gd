@@ -11,10 +11,12 @@ const UNREACHABLE := 9999
 
 const TINTS := {
 	RoomInfo.Type.START: Color("41a6f6"),
-	RoomInfo.Type.COMBAT: Color("73eff7"),
 	RoomInfo.Type.TREASURE: Color("ffcd75"),
+	RoomInfo.Type.MINIBOSS: Color("ff8a4a"),
 	RoomInfo.Type.BOSS: Color("d6405a"),
 }
+## Objetos rompibles según el tamaño de la sala.
+const PROP_COUNT := {RoomInfo.Size.SMALL: 9, RoomInfo.Size.MEDIUM: 13, RoomInfo.Size.LARGE: 20}
 
 var info: RoomInfo
 ## Dimensiones en celdas y en píxeles.
@@ -22,10 +24,13 @@ var grid := Vector2i.ZERO
 var size := Vector2.ZERO
 var cells: PackedInt32Array
 var locked := false
+## Celdas ocupadas por cajas o barriles.
+var blocked: Dictionary[Vector2i, Prop] = {}
 var tint := Color.WHITE
 
 var _flow := PackedInt32Array()
 var _flow_cell := Vector2i(-1, -1)
+var _flow_dirty := true
 var _time := 0.0
 ## 0 = puertas abiertas, 1 = cerradas. Solo afecta al dibujo.
 var _door_anim := 0.0
@@ -37,7 +42,7 @@ func setup(room_info: RoomInfo) -> void:
 	cells = RoomTemplates.build(info)
 	grid = RoomTemplates.grid(info)
 	size = Vector2(grid * TILE)
-	tint = TINTS[info.type]
+	tint = TINTS.get(info.type, Decor.THEMES[info.theme].tint)
 	_overlay.material = Art.unshaded()
 	_overlay.draw.connect(_draw_overlay)
 	add_child(_overlay)
@@ -69,7 +74,7 @@ func kind(cell: Vector2i) -> int:
 func is_solid(cell: Vector2i) -> bool:
 	if kind(cell) == RoomTemplates.WALL:
 		return true
-	return locked and _on_border(cell)
+	return blocked.has(cell) or (locked and _on_border(cell))
 
 
 func is_solid_at(pos: Vector2) -> bool:
@@ -142,7 +147,7 @@ func random_floor(rng: RandomNumberGenerator, away_from: Vector2, min_distance: 
 	for attempt in 60:
 		var cell := Vector2i(rng.randi_range(2, grid.x - 3), rng.randi_range(2, grid.y - 3))
 		var pos := cell_center(cell)
-		if kind(cell) != RoomTemplates.FLOOR or not box_free(pos, 9.0):
+		if kind(cell) != RoomTemplates.FLOOR or is_solid(cell) or not box_free(pos, 9.0):
 			continue
 		var distance := pos.distance_to(away_from)
 		if distance >= min_distance:
@@ -157,9 +162,10 @@ func random_floor(rng: RandomNumberGenerator, away_from: Vector2, min_distance: 
 
 func update_flow(target: Vector2) -> void:
 	var goal := cell_at(target)
-	if goal == _flow_cell or is_solid(goal):
+	if (goal == _flow_cell and not _flow_dirty) or is_solid(goal):
 		return
 	_flow_cell = goal
+	_flow_dirty = false
 	_flow.resize(grid.x * grid.y)
 	_flow.fill(UNREACHABLE)
 	_flow[goal.y * grid.x + goal.x] = 0
@@ -195,6 +201,78 @@ func flow_direction(pos: Vector2) -> Vector2:
 	return pos.direction_to(cell_center(best))
 
 
+# --- Cajas y barriles ---
+
+func set_prop(cell: Vector2i, prop: Prop) -> void:
+	if prop:
+		blocked[cell] = prop
+	else:
+		blocked.erase(cell)
+	_flow_dirty = true
+
+
+func prop_at(pos: Vector2) -> Prop:
+	return blocked.get(cell_at(pos))
+
+
+## Elige dónde van los objetos sin cerrar ningún paso.
+func furnish(rng: RandomNumberGenerator) -> void:
+	info.furnished = true
+	if info.type == RoomInfo.Type.BOSS:
+		return
+	var amount: int = PROP_COUNT[info.size]
+	var peaceful := info.type == RoomInfo.Type.START or info.type == RoomInfo.Type.TREASURE
+	if peaceful or info.type == RoomInfo.Type.MINIBOSS:
+		amount = 8
+	var taken := {}
+	var last := Vector2i(-1, -1)
+	for attempt in amount * 12:
+		if taken.size() >= amount:
+			break
+		var cell := Vector2i(rng.randi_range(1, grid.x - 2), rng.randi_range(1, grid.y - 2))
+		# La mitad se agrupa junto al anterior: se ve más natural.
+		if last.x > 0 and rng.randf() < 0.5:
+			cell = last + MapGenerator.DIRS[rng.randi_range(0, 3)]
+		if kind(cell) != RoomTemplates.FLOOR or taken.has(cell) or _on_border(cell) or _near_door(cell):
+			continue
+		if (peaceful or info.type == RoomInfo.Type.MINIBOSS) and (Vector2(cell) + Vector2(0.5, 0.5) - Vector2(grid) / 2.0).length() < 6.0:
+			continue
+		taken[cell] = true
+		if not _still_connected(taken):
+			taken.erase(cell)
+			continue
+		last = cell
+		var prop_kind := Prop.BARREL if not peaceful and rng.randf() < 0.25 else Prop.CRATE
+		info.props.append({"kind": prop_kind, "cell": cell})
+
+
+func _near_door(cell: Vector2i) -> bool:
+	for dir in MapGenerator.DIRS:
+		if cell_center(cell).distance_to(entry_point(dir)) < TILE * 3.2:
+			return true
+	return false
+
+
+## Comprueba que todo el suelo siga unido y con pasos cómodos.
+func _still_connected(taken: Dictionary) -> bool:
+	var start := cell_at(entry_point(Vector2i.UP))
+	var seen := {start: true}
+	var queue: Array[Vector2i] = [start]
+	while not queue.is_empty():
+		var cell: Vector2i = queue.pop_back()
+		for dir in MapGenerator.DIRS:
+			var next := cell + dir
+			if not seen.has(next) and not taken.has(next) and not _on_border(next) and kind(next) != RoomTemplates.WALL:
+				seen[next] = true
+				queue.append(next)
+	var open := 0
+	for y in range(1, grid.y - 1):
+		for x in range(1, grid.x - 1):
+			if kind(Vector2i(x, y)) != RoomTemplates.WALL:
+				open += 1
+	return seen.size() == open - taken.size()
+
+
 # --- Dibujo ---
 
 func _on_border(cell: Vector2i) -> bool:
@@ -222,6 +300,36 @@ func _draw() -> void:
 				_draw_wall(cell, rng)
 			else:
 				_draw_floor(cell, rng)
+	if info.type == RoomInfo.Type.COMBAT and kind(grid / 2) != RoomTemplates.WALL:
+		Decor.draw_emblem(self, info.theme, size / 2.0, "S-%02d" % (absi(hash(info.cell)) % 90 + 10))
+	_draw_decor(rng)
+
+
+func _draw_decor(rng: RandomNumberGenerator) -> void:
+	for y in range(1, grid.y - 1):
+		for x in range(1, grid.x - 1):
+			var cell := Vector2i(x, y)
+			if kind(cell) != RoomTemplates.FLOOR:
+				continue
+			var at := Vector2(cell) * TILE
+			var under_wall := kind(cell + Vector2i.UP) == RoomTemplates.WALL
+			if under_wall and rng.randf() < 0.3:
+				Decor.draw_wall_item(self, info.theme, rng.randi_range(0, 3), at, tint)
+			elif not under_wall and rng.randf() < 0.055:
+				Decor.draw_floor_item(self, info.theme, rng.randi_range(0, 3), at, rng)
+	for dir in info.doors:
+		_draw_door_stripes(dir)
+
+
+## Franjas de precaución en el suelo, frente a cada puerta.
+func _draw_door_stripes(dir: Vector2i) -> void:
+	for cell in RoomTemplates.door_cells(dir, grid):
+		var at := Vector2(cell - dir) * TILE
+		for i in 2:
+			var offset := Vector2(i * 8, 0) if dir.x == 0 else Vector2(0, i * 8)
+			var stripe := Vector2(4, 3) if dir.x == 0 else Vector2(3, 4)
+			var edge := Vector2(0, 13 if dir == Vector2i.DOWN else 0) if dir.x == 0 else Vector2(13 if dir == Vector2i.RIGHT else 0, 0)
+			draw_rect(Rect2(at + offset + edge, stripe), Color(1, 0.8, 0.46, 0.45))
 
 
 func _draw_floor(cell: Vector2i, rng: RandomNumberGenerator) -> void:
@@ -229,12 +337,14 @@ func _draw_floor(cell: Vector2i, rng: RandomNumberGenerator) -> void:
 	var shade := 0.94 + rng.randf() * 0.12
 	# Placas de 2x2 celdas, con juntas oscuras.
 	var plate := (cell.x / 2 + cell.y / 2) % 2 == 0
-	var base := Color("3a4466") if plate else Color("353f5e")
+	var theme := Decor.THEMES[info.theme]
+	var base: Color = theme.a if plate else theme.b
+	var joint: Color = theme.line
 	draw_rect(Rect2(at, Vector2(TILE, TILE)), base * Color(shade, shade, shade))
 	if cell.x % 2 == 0:
-		draw_rect(Rect2(at, Vector2(1, TILE)), Color("262b44"))
+		draw_rect(Rect2(at, Vector2(1, TILE)), joint)
 	if cell.y % 2 == 0:
-		draw_rect(Rect2(at, Vector2(TILE, 1)), Color("262b44"))
+		draw_rect(Rect2(at, Vector2(TILE, 1)), joint)
 	var roll := rng.randf()
 	if roll < 0.03:
 		for i in 4:

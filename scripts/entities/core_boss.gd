@@ -30,6 +30,7 @@ func _init() -> void:
 	spawn_time = 1.8
 	knockback_factor = 0.0
 	death_size = 3.0
+	title = "EL NÚCLEO"
 
 
 func _ready() -> void:

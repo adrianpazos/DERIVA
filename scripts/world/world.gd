@@ -11,6 +11,15 @@ signal player_died
 
 ## La franja superior de la pantalla es para la interfaz.
 const VIEW := Rect2(0, 40, 640, 320)
+## Costo de cada enemigo, distancia desde la que aparece y máximo por oleada.
+const ENEMIES := {
+	&"drone": {"cost": 1, "from": 1, "max": 99},
+	&"turret": {"cost": 2, "from": 1, "max": 3},
+	&"splitter": {"cost": 2, "from": 1, "max": 3},
+	&"charger": {"cost": 3, "from": 2, "max": 3},
+	&"sniper": {"cost": 3, "from": 2, "max": 2},
+	&"shield": {"cost": 3, "from": 3, "max": 2},
+}
 ## Puntos para gastar en enemigos por oleada, según el tamaño de la sala.
 const BUDGET := {RoomInfo.Size.SMALL: 4, RoomInfo.Size.MEDIUM: 6, RoomInfo.Size.LARGE: 9}
 ## La siguiente oleada llega cuando quedan estos enemigos o menos.
@@ -76,6 +85,14 @@ func enter_room(cell: Vector2i, moved: Vector2i) -> void:
 	player.enter(room.entry_point(-moved) if moved != Vector2i.ZERO else room.size / 2.0)
 	for data in info.pickups:
 		_add_pickup_node(data)
+	if not info.furnished:
+		room.furnish(_rng)
+	for data in info.props:
+		var prop := Prop.new()
+		prop.data = data
+		prop.world = self
+		_entities.add_child(prop)
+		room.set_prop(data.cell, prop)
 
 	if not info.cleared:
 		if info.type == RoomInfo.Type.TREASURE:
@@ -103,6 +120,11 @@ func _begin_combat(info: RoomInfo) -> void:
 		spawn_enemy(boss, Vector2(room.size.x / 2.0, 110))
 		boss_appeared.emit(boss)
 		return
+	if info.type == RoomInfo.Type.MINIBOSS:
+		var foreman := Foreman.new()
+		spawn_enemy(foreman, room.size / 2.0)
+		boss_appeared.emit(foreman)
+		return
 	_waves = plan_waves(info, _rng)
 	_spawn_wave(_waves.pop_front())
 
@@ -110,18 +132,24 @@ func _begin_combat(info: RoomInfo) -> void:
 ## Oleadas de una sala según su tamaño y su distancia al inicio.
 static func plan_waves(info: RoomInfo, rng: RandomNumberGenerator) -> Array[Array]:
 	var distance := info.distance
+	# Cada sala combina drones con dos tipos más: así no se sienten iguales.
+	var roster: Array[StringName] = []
+	for id: StringName in ENEMIES:
+		if id != &"drone" and distance >= ENEMIES[id].from:
+			roster.append(id)
+	while roster.size() > 2:
+		roster.remove_at(rng.randi_range(0, roster.size() - 1))
 	var waves: Array[Array] = []
 	for i in (2 if distance <= 1 else 3):
 		var budget := mini(BUDGET[info.size] + (distance + 1) / 2 + i, BUDGET[info.size] + 5)
 		var wave: Array[StringName] = []
 		while budget > 0:
-			var options: Array[StringName] = [&"drone", &"drone"]
-			if budget >= 2:
-				options.append(&"turret")
-			if budget >= 3 and distance >= 2:
-				options.append(&"charger")
+			var options: Array[StringName] = [&"drone"]
+			for id in roster:
+				if ENEMIES[id].cost <= budget and wave.count(id) < ENEMIES[id].max:
+					options.append(id)
 			var pick := options[rng.randi_range(0, options.size() - 1)]
-			budget -= {&"drone": 1, &"turret": 2, &"charger": 3}[pick]
+			budget -= ENEMIES[pick].cost
 			wave.append(pick)
 		waves.append(wave)
 	return waves
@@ -133,6 +161,9 @@ func _spawn_wave(wave: Array) -> void:
 		match id:
 			&"turret": enemy = Turret.new()
 			&"charger": enemy = Charger.new()
+			&"splitter": enemy = Splitter.new()
+			&"sniper": enemy = Sniper.new()
+			&"shield": enemy = ShieldBearer.new()
 			_: enemy = Drone.new()
 		spawn_enemy(enemy, room.random_floor(_rng, player.position, 130.0))
 
@@ -162,6 +193,12 @@ func remove_enemy(enemy: Enemy) -> void:
 	if enemy is CoreBoss:
 		_on_boss_defeated()
 		return
+	drop_shards(enemy.position, enemy.shards)
+	if enemy is Foreman:
+		drop_heart(enemy.position)
+		clear_enemy_bullets()
+		for other in enemies.duplicate():
+			other.health.hurt(9999)
 	if randf() < HEART_DROP:
 		drop_heart(enemy.position)
 	if not room.locked or room.info.type == RoomInfo.Type.BOSS:
@@ -235,6 +272,45 @@ func take_pickup(pickup: Pickup) -> void:
 			room.info.pickups.erase(node.data)
 			fx.burst(node.position, Color("566c86"), 12)
 			node.queue_free()
+
+
+# --- Cajas, barriles y explosiones ---
+
+func drop_shards(at: Vector2, amount: int) -> void:
+	for i in amount:
+		var shard := Shard.new()
+		shard.world = self
+		shard.position = at
+		shard.velocity = Vector2.from_angle(randf() * TAU) * randf_range(50.0, 130.0)
+		_entities.add_child.call_deferred(shard)
+
+
+func remove_prop(prop: Prop) -> void:
+	room.info.props.erase(prop.data)
+	room.set_prop(prop.data.cell, null)
+	prop.queue_free()
+
+
+## Rompe lo que haya cerca. Devuelve true si golpeó algo.
+func smash_props(at: Vector2, reach: float) -> bool:
+	var hit := false
+	for prop: Prop in room.blocked.values():
+		if prop.position.distance_to(at) < reach:
+			prop.take_hit(99.0)
+			hit = true
+	return hit
+
+
+func explode(at: Vector2, radius: float, damage: float, hurts_player: bool) -> void:
+	fx.explosion(at, Color("ffa05a"), radius / 26.0)
+	shake(5.0)
+	Sfx.play(&"explode")
+	for enemy in enemies.duplicate():
+		if enemy.can_be_hit() and enemy.position.distance_to(at) < radius + enemy.radius:
+			enemy.take_blast(damage, at.direction_to(enemy.position))
+	smash_props(at, radius)
+	if hurts_player and player.position.distance_to(at) < radius:
+		player.take_hit()
 
 
 # --- Consultas y efectos ---

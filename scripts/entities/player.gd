@@ -11,12 +11,16 @@ const DASH_TIME := 0.16
 const DASH_HIT_RANGE := 16.0
 const HURT_INVULNERABLE := 0.9
 const LOW_HP := 2.0
+const MAX_ENERGY := 40.0
+const OVERLOAD_DAMAGE := 22.0
 
 var world: World
 var health := Health.new()
 ## Segundos restantes sin poder recibir daño.
 var invulnerable := 0.0
 var dash_wait := 0.0
+## Fragmentos acumulados; al llenarse se puede usar la sobrecarga.
+var energy := 0.0
 
 # Intenciones de este fotograma: vienen del teclado o del bot de pruebas.
 var move_input := Vector2.ZERO
@@ -24,6 +28,7 @@ var aim_point := Vector2.ZERO
 var wants_fire := false
 var wants_dash := false
 var wants_interact := false
+var wants_overload := false
 ## Si se asigna, sustituye al teclado: func(player: Player) -> void
 var bot: Callable
 
@@ -88,6 +93,30 @@ func take_hit() -> void:
 		visible = false
 
 
+func add_energy(amount: float) -> void:
+	var was_full := energy >= MAX_ENERGY
+	energy = minf(energy + amount, MAX_ENERGY)
+	if energy >= MAX_ENERGY and not was_full:
+		world.fx.ring(position, Color("ffcd75"), 30.0, 0.5)
+		Sfx.play(&"upgrade", -8.0)
+
+
+## Onda que borra las balas, daña a todos los enemigos y rompe objetos cercanos.
+func _overload() -> void:
+	energy = 0.0
+	invulnerable = maxf(invulnerable, 0.8)
+	world.clear_enemy_bullets()
+	world.shake(9.0)
+	Sfx.play(&"overload")
+	for i in 4:
+		world.fx.ring(position, Color("ffcd75"), 90.0 + i * 90.0, 0.4 + i * 0.12)
+	world.fx.burst(position, Color("ffcd75"), 50, 320.0)
+	world.smash_props(position, 70.0)
+	for enemy in world.enemies.duplicate():
+		if enemy.can_be_hit():
+			enemy.take_blast(OVERLOAD_DAMAGE * Run.stats.value("damage"), position.direction_to(enemy.position) * 3.0)
+
+
 func _on_upgrade_taken(upgrade: UpgradeData) -> void:
 	health.set_maximum(Run.stats.value("max_hp"))
 	if upgrade.heal > 0:
@@ -106,6 +135,8 @@ func _physics_process(delta: float) -> void:
 	_fire_wait = maxf(_fire_wait - delta, 0.0)
 	_dash_buffer = 0.12 if wants_dash else maxf(_dash_buffer - delta, 0.0)
 
+	if wants_overload and energy >= MAX_ENERGY:
+		_overload()
 	if _dash_left > 0.0:
 		_dash(delta)
 	else:
@@ -124,6 +155,7 @@ func _read_input() -> void:
 	wants_fire = Input.is_action_pressed(&"fire")
 	wants_dash = Input.is_action_just_pressed(&"dash")
 	wants_interact = Input.is_action_just_pressed(&"interact")
+	wants_overload = Input.is_action_just_pressed(&"overload")
 	if Input.is_action_just_pressed(&"next_weapon"):
 		Run.select_weapon(Run.weapon_index + 1)
 	elif Input.is_action_just_pressed(&"prev_weapon"):
@@ -155,7 +187,10 @@ func _start_dash() -> void:
 func _dash(delta: float) -> void:
 	_dash_left -= delta
 	_velocity = _dash_dir * DASH_SPEED * 0.4
-	position = world.room.move_box(position, HALF, _dash_dir * DASH_SPEED * delta)[0]
+	var moved := world.room.move_box(position, HALF, _dash_dir * DASH_SPEED * delta)
+	position = moved[0]
+	if moved[1]:
+		world.smash_props(position + _dash_dir * 10.0, 13.0)
 	_trail.append({"pos": position, "life": 0.22})
 	if _dash_left <= 0.0:
 		# Un instante de gracia al salir del esquive.

@@ -31,6 +31,16 @@ const BOSS := [
 	"...................",
 ]
 
+const MINIBOSS := [
+	"##.............",
+	"#..............",
+	"...............",
+	"......#........",
+	"...............",
+	"...............",
+	"...............",
+]
+
 const SMALL := [
 	[ # Pilares
 		".............",
@@ -249,6 +259,8 @@ static func for_room(info: RoomInfo) -> Array:
 	match info.type:
 		RoomInfo.Type.COMBAT:
 			return combat()[info.template]
+		RoomInfo.Type.MINIBOSS:
+			return MINIBOSS
 		RoomInfo.Type.BOSS:
 			return BOSS
 	return EMPTY

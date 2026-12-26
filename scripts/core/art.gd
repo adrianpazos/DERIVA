@@ -8,6 +8,7 @@ const PALETTE := {
 	"g": Color("94b0c2"), "w": Color("f4f4f4"), "r": Color("d6405a"),
 	"o": Color("ef7d57"), "y": Color("ffcd75"), "c": Color("73eff7"),
 	"b": Color("41a6f6"), "B": Color("3b5dc9"), "l": Color("5bd97e"),
+	"p": Color("d49bff"), "P": Color("9b5de5"),
 }
 
 const PLAYER := [
@@ -79,6 +80,88 @@ const CHARGER := [
 	".kkkk...",
 ]
 
+const SNIPER := [
+	"......kk",
+	".....kww",
+	"....kwgg",
+	"....kgkk",
+	"...kkgkl",
+	"...kgkll",
+	"...kkgkl",
+	"....kgkk",
+	"....kdgg",
+	"...kkddd",
+	"..kdk.kk",
+	".kdk..kd",
+	"kdk...kd",
+	"kk....kk",
+]
+
+const SPLITTER := [
+	"....kkkk",
+	"..kkpppp",
+	".kpppPPP",
+	".kpPPPPP",
+	"kppPkkPP",
+	"kpPkwwkP",
+	"kpPkwrkP",
+	"kpPPkkPk",
+	"kPPPPPkk",
+	".kPPPPPk",
+	".kkPPPPP",
+	"..kkkkkk",
+]
+
+const MINI := [
+	"..kkk",
+	".kppp",
+	"kpPPP",
+	"kPkwk",
+	"kPkrk",
+	"kPPkP",
+	".kPPP",
+	"..kkk",
+]
+
+const SHIELD := [
+	".....kkk",
+	"...kkbbb",
+	"..kbbbbb",
+	"..kbkkkk",
+	"..kbkccc",
+	"..kbbkkk",
+	".kkBbbbb",
+	"kbbkBBBB",
+	"kbBkBBbb",
+	"kkkkBBBB",
+	"..kBBkkk",
+	"..kBBk..",
+	"..kkkk..",
+]
+
+const FOREMAN := [
+	".........kkk",
+	".......kkyyy",
+	"......kyyyyy",
+	"......kykkkk",
+	"......kkkrrr",
+	".kkkk.kykkkk",
+	"kooookkoyyyy",
+	"kokkookooooo",
+	"kokkokoooooo",
+	"koooookokkkk",
+	".kkkokookyyk",
+	"..kookookkyy",
+	".kkkkkoooyyk",
+	"kgggkkookkkk",
+	"kgkgk.kooooo",
+	"kgkgk.kkkkkk",
+	"kkkkk.kddkk.",
+	"......kddk..",
+	".....kkddk..",
+	".....kkkkk..",
+]
+
 static var _cache := {}
 
 
@@ -90,6 +173,11 @@ static func sprite(id: StringName) -> Texture2D:
 			&"drone": rows = DRONE
 			&"turret": rows = TURRET
 			&"charger": rows = CHARGER
+			&"sniper": rows = SNIPER
+			&"splitter": rows = SPLITTER
+			&"mini": rows = MINI
+			&"shield": rows = SHIELD
+			&"foreman": rows = FOREMAN
 		_cache[id] = _mirrored(rows)
 	return _cache[id]
 

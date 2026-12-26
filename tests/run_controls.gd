@@ -33,6 +33,14 @@ func _ready() -> void:
 	check(start.x - player.position.x > 35.0, "Espacio esquiva")
 	check(player.dash_ratio() < 1.0, "el esquive se recarga")
 
+	player.add_energy(Player.MAX_ENERGY)
+	_tap(KEY_F)
+	await _wait(3)
+	check(player.energy == 0.0, "F usa la sobrecarga")
+	_tap(KEY_F)
+	await _wait(3)
+	check(player.energy == 0.0 and player.health.current == player.health.maximum, "sin energía no hay sobrecarga")
+
 	_mouse(true)
 	await _wait(10)
 	_mouse(false)

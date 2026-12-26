@@ -93,7 +93,7 @@ func show_menu() -> void:
 	var version := UiKit.label("v" + str(ProjectSettings.get_setting("application/config/version")), 9, Color("5a6988"))
 	version.position = Vector2(8, 342)
 	parts[0].add_child(version)
-	box.add_child(UiKit.label("WASD moverse  ·  Ratón apuntar y disparar  ·  Espacio esquivar\nE tomar  ·  Q o rueda cambiar arma  ·  Tab mapa  ·  Esc pausa  ·  F11 pantalla completa", 9, Color("8b9bb4")))
+	box.add_child(UiKit.label("WASD moverse  ·  Ratón apuntar y disparar  ·  Espacio esquivar  ·  F sobrecarga\nE tomar  ·  Q o rueda cambiar arma  ·  Tab mapa  ·  Esc pausa  ·  F11 pantalla completa", 9, Color("8b9bb4")))
 
 
 # --- Partida ---
@@ -157,11 +157,13 @@ func _on_room_entered(info: RoomInfo) -> void:
 
 func _on_boss_appeared(boss: Enemy) -> void:
 	_hud.boss = boss
-	_hud.banner("EL NÚCLEO", 2.2)
+	_hud.banner(boss.title, 2.2)
 	Sfx.music(&"music_boss")
 
 
-func _on_room_cleared(_info: RoomInfo) -> void:
+func _on_room_cleared(info: RoomInfo) -> void:
+	if info.type == RoomInfo.Type.MINIBOSS:
+		Sfx.music(&"music_station")
 	var played := world
 	await get_tree().create_timer(0.7, false).timeout
 	if state != State.PLAYING or world != played or world.player.health.is_dead():

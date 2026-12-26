@@ -3,7 +3,7 @@ extends RefCounted
 ## Estadísticas del jugador durante una partida, modificadas por las mejoras.
 
 const BASE := {
-	"max_hp": 6.0,
+	"max_hp": 8.0,
 	"speed": 128.0,
 	"damage": 1.0,
 	"fire_rate": 1.0,

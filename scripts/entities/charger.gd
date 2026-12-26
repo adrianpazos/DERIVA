@@ -21,6 +21,7 @@ func _init() -> void:
 	color = Color("ffa14a")
 	knockback_factor = 0.3
 	death_size = 1.3
+	shards = 3
 
 
 func _act(delta: float) -> void:
@@ -44,7 +45,7 @@ func _act(delta: float) -> void:
 				_enter(State.CHARGE, 1.0)
 		State.CHARGE:
 			world.fx.burst(position, color, 1, 30.0)
-			if walk(_direction * CHARGE_SPEED * delta):
+			if walk(_direction * CHARGE_SPEED * delta) and not world.smash_props(position + _direction * 10.0, 16.0):
 				world.shake(3.5)
 				world.fx.burst(position, Color("ffcd75"), 12, 110.0, -_direction)
 				Sfx.play(&"hit")
