@@ -119,7 +119,7 @@ func _fire() -> void:
 			_shot_wait = 1.0
 			var amount := mini(2, MAX_DRONES - (world.enemies.size() - 1))
 			for i in amount:
-				var x := clampf(position.x - 60 + 120 * i, 130.0, Room.SIZE.x - 130.0)
+				var x := clampf(position.x - 60 + 120 * i, 130.0, world.room.size.x - 130.0)
 				world.spawn_enemy(Drone.new(), Vector2(x, position.y + 20))
 	Sfx.play(&"enemy_shoot", -7.0)
 

@@ -10,9 +10,13 @@ signal boss_defeated
 signal player_died
 
 ## La franja superior de la pantalla es para la interfaz.
-const TOP_MARGIN := 40.0
-const HEART_DROP := 0.05
-const HEART_ON_CLEAR := 0.45
+const VIEW := Rect2(0, 40, 640, 320)
+## Puntos para gastar en enemigos por oleada, según el tamaño de la sala.
+const BUDGET := {RoomInfo.Size.SMALL: 4, RoomInfo.Size.MEDIUM: 6, RoomInfo.Size.LARGE: 9}
+## La siguiente oleada llega cuando quedan estos enemigos o menos.
+const NEXT_WAVE_AT := 1
+const HEART_DROP := 0.06
+const HEART_ON_CLEAR := 0.65
 
 var map: Dictionary[Vector2i, RoomInfo] = {}
 var room: Room
@@ -27,10 +31,10 @@ var _bullets := Node2D.new()
 var _rng := RandomNumberGenerator.new()
 var _waves: Array[Array] = []
 var _shake := 0.0
+var _origin := VIEW.position
 
 
 func _ready() -> void:
-	position.y = TOP_MARGIN
 	var ambient := CanvasModulate.new()
 	ambient.color = Color(0.5, 0.52, 0.66)
 	add_child(ambient)
@@ -68,7 +72,8 @@ func enter_room(cell: Vector2i, moved: Vector2i) -> void:
 	room.setup(info)
 	add_child(room)
 	move_child(room, 0)
-	player.enter(Room.entry_point(-moved) if moved != Vector2i.ZERO else Room.SIZE / 2.0)
+	_fit_camera()
+	player.enter(room.entry_point(-moved) if moved != Vector2i.ZERO else room.size / 2.0)
 	for data in info.pickups:
 		_add_pickup_node(data)
 
@@ -80,6 +85,14 @@ func enter_room(cell: Vector2i, moved: Vector2i) -> void:
 	room_entered.emit(info)
 
 
+## Acerca la cámara para que la sala llene la pantalla.
+func _fit_camera() -> void:
+	var zoom := minf(VIEW.size.x / room.size.x, VIEW.size.y / room.size.y)
+	scale = Vector2(zoom, zoom)
+	_origin = VIEW.get_center() - room.size * zoom / 2.0
+	position = _origin
+
+
 func _begin_combat(info: RoomInfo) -> void:
 	room.locked = true
 	Sfx.play(&"door")
@@ -87,18 +100,19 @@ func _begin_combat(info: RoomInfo) -> void:
 	player.health.changed.emit()
 	if info.type == RoomInfo.Type.BOSS:
 		var boss := CoreBoss.new()
-		spawn_enemy(boss, Vector2(Room.SIZE.x / 2.0, 110))
+		spawn_enemy(boss, Vector2(room.size.x / 2.0, 110))
 		boss_appeared.emit(boss)
 		return
-	_waves = plan_waves(info.distance, _rng)
+	_waves = plan_waves(info, _rng)
 	_spawn_wave(_waves.pop_front())
 
 
-## Oleadas de una sala según su distancia al inicio.
-static func plan_waves(distance: int, rng: RandomNumberGenerator) -> Array[Array]:
+## Oleadas de una sala según su tamaño y su distancia al inicio.
+static func plan_waves(info: RoomInfo, rng: RandomNumberGenerator) -> Array[Array]:
+	var distance := info.distance
 	var waves: Array[Array] = []
 	for i in (2 if distance <= 1 else 3):
-		var budget := mini(3 + distance + i, 10)
+		var budget := mini(BUDGET[info.size] + (distance + 1) / 2 + i, BUDGET[info.size] + 5)
 		var wave: Array[StringName] = []
 		while budget > 0:
 			var options: Array[StringName] = [&"drone", &"drone"]
@@ -150,11 +164,11 @@ func remove_enemy(enemy: Enemy) -> void:
 		return
 	if randf() < HEART_DROP:
 		drop_heart(enemy.position)
-	if not enemies.is_empty() or not room.locked or room.info.type == RoomInfo.Type.BOSS:
+	if not room.locked or room.info.type == RoomInfo.Type.BOSS:
 		return
-	if not _waves.is_empty():
+	if not _waves.is_empty() and enemies.size() <= NEXT_WAVE_AT:
 		_spawn_wave(_waves.pop_front())
-	else:
+	elif enemies.is_empty():
 		_clear_room()
 
 
@@ -189,11 +203,12 @@ func _fill_treasure() -> void:
 	for info: RoomInfo in map.values():
 		if info.type != RoomInfo.Type.TREASURE:
 			continue
+		var center := Vector2(RoomTemplates.grid(info) * Room.TILE) / 2.0
 		var x := -48.0
 		for weapon in Run.all_weapons.slice(1):
-			info.pickups.append({"kind": &"weapon", "id": weapon.id, "pos": Room.SIZE / 2.0 + Vector2(x, 0)})
+			info.pickups.append({"kind": &"weapon", "id": weapon.id, "pos": center + Vector2(x, 0)})
 			x += 96.0
-		info.pickups.append({"kind": &"heart", "id": &"", "pos": Room.SIZE / 2.0 + Vector2(0, 50)})
+		info.pickups.append({"kind": &"heart", "id": &"", "pos": center + Vector2(0, 50)})
 
 
 func drop_heart(at: Vector2) -> void:
@@ -252,4 +267,4 @@ func _physics_process(_delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_shake = move_toward(_shake, 0.0, delta * 22.0)
-	position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.6 + Vector2(0, TOP_MARGIN)
+	position = _origin + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.6

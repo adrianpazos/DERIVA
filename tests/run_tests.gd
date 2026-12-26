@@ -45,6 +45,13 @@ func _test_maps() -> void:
 			for dir in info.doors:
 				check(map.has(info.cell + dir) and map[info.cell + dir].doors.has(-dir), "semilla %d: puerta sin pareja" % seed_value)
 		check(totals.get(RoomInfo.Type.START) == 1 and totals.get(RoomInfo.Type.BOSS) == 1 and totals.get(RoomInfo.Type.TREASURE) == 1, "semilla %d: salas especiales" % seed_value)
+		var sizes := {}
+		for info: RoomInfo in map.values():
+			if info.type == RoomInfo.Type.COMBAT:
+				sizes[info.size] = sizes.get(info.size, 0) + 1
+				check(info.template in RoomTemplates.indices(info.size), "semilla %d: plantilla de otro tamaño" % seed_value)
+				check(info.distance > 1 or info.size != RoomInfo.Size.LARGE, "semilla %d: sala grande junto al inicio" % seed_value)
+		check(sizes == {RoomInfo.Size.SMALL: 3, RoomInfo.Size.MEDIUM: 4, RoomInfo.Size.LARGE: 2}, "semilla %d: mezcla de tamaños" % seed_value)
 		check(boss_distance == farthest, "semilla %d: el jefe está en la sala más lejana" % seed_value)
 		check(_reachable_rooms(map) == map.size(), "semilla %d: hay salas aisladas" % seed_value)
 
@@ -72,34 +79,39 @@ func _test_same_seed_same_map() -> void:
 
 ## Todo el suelo de cada plantilla debe estar conectado con las cuatro puertas.
 func _test_templates() -> void:
-	for i in RoomTemplates.COMBAT.size() + 1:
+	for i in RoomTemplates.combat().size() + 1:
 		var info := RoomInfo.new(Vector2i.ZERO)
 		info.template = i
-		if i == RoomTemplates.COMBAT.size():
+		if i == RoomTemplates.combat().size():
 			info.type = RoomInfo.Type.BOSS
 		info.doors.assign(MapGenerator.DIRS)
 		var quarter := RoomTemplates.for_room(info)
-		check(quarter.size() == 9, "plantilla %d: debe tener 9 filas" % i)
+		var expected: int = {6: 13, 7: 15, 9: 19}.get(quarter.size(), 0)
+		check(expected > 0, "plantilla %d: %d filas no es un tamaño válido" % [i, quarter.size()])
 		for line: String in quarter:
-			check(line.length() == 19, "plantilla %d: fila de %d columnas" % [i, line.length()])
+			check(line.length() == expected, "plantilla %d: fila de %d columnas" % [i, line.length()])
 		var room := Room.new()
 		room.setup(info)
-		room.update_flow(Room.entry_point(Vector2i.UP))
-		for y in Room.ROWS:
-			for x in Room.COLS:
+		room.update_flow(room.entry_point(Vector2i.UP))
+		for y in room.grid.y:
+			for x in room.grid.x:
 				if not room.is_solid(Vector2i(x, y)):
-					check(room._flow[y * Room.COLS + x] < Room.UNREACHABLE, "plantilla %d: celda aislada %d,%d" % [i, x, y])
+					check(room._flow[y * room.grid.x + x] < Room.UNREACHABLE, "plantilla %d: celda aislada %d,%d" % [i, x, y])
 		for dir in MapGenerator.DIRS:
-			check(room.box_free(Room.entry_point(dir), Player.HALF), "plantilla %d: entrada bloqueada" % i)
+			check(room.box_free(room.entry_point(dir), Player.HALF), "plantilla %d: entrada bloqueada" % i)
 		room.free()
 
 
 func _test_waves() -> void:
 	var rng := RandomNumberGenerator.new()
-	for distance in range(1, 8):
-		for i in 50:
-			for wave in World.plan_waves(distance, rng):
-				check(not wave.is_empty() and wave.size() <= 12, "oleada fuera de rango")
+	for size: RoomInfo.Size in RoomInfo.Size.values():
+		var info := RoomInfo.new(Vector2i.ZERO)
+		info.size = size
+		for distance in range(1, 8):
+			info.distance = distance
+			for i in 50:
+				for wave in World.plan_waves(info, rng):
+					check(not wave.is_empty() and wave.size() <= World.BUDGET[size] + 5, "oleada fuera de rango")
 
 
 func _test_health() -> void:
@@ -154,12 +166,12 @@ func _test_movement() -> void:
 	info.doors.assign([Vector2i.RIGHT])
 	var room := Room.new()
 	room.setup(info)
-	var middle := Room.SIZE / 2.0
+	var middle := room.size / 2.0
 	var blocked := room.move_box(middle, 5.0, Vector2(-2000, 0))
 	check(blocked[1] and blocked[0].x >= Room.TILE + 4.0, "el muro detiene el movimiento")
 	var through := room.move_box(middle, 5.0, Vector2(2000, 0))
 	check(room.door_at(through[0]) == Vector2i.RIGHT, "la puerta abierta deja pasar")
 	room.locked = true
 	var closed := room.move_box(middle, 5.0, Vector2(2000, 0))
-	check(closed[0].x < Room.SIZE.x - Room.TILE, "la puerta cerrada no deja pasar")
+	check(closed[0].x < room.size.x - Room.TILE, "la puerta cerrada no deja pasar")
 	room.free()

@@ -3,9 +3,6 @@ extends Node2D
 ## La sala visible: dibujo, colisiones por cuadrícula, puertas y rutas.
 
 const TILE := 16
-const COLS := RoomTemplates.COLS
-const ROWS := RoomTemplates.ROWS
-const SIZE := Vector2(COLS * TILE, ROWS * TILE)
 
 const HAZARD_PERIOD := 3.2
 const HAZARD_ON := 1.3
@@ -20,6 +17,9 @@ const TINTS := {
 }
 
 var info: RoomInfo
+## Dimensiones en celdas y en píxeles.
+var grid := Vector2i.ZERO
+var size := Vector2.ZERO
 var cells: PackedInt32Array
 var locked := false
 var tint := Color.WHITE
@@ -35,6 +35,8 @@ var _overlay := Node2D.new()
 func setup(room_info: RoomInfo) -> void:
 	info = room_info
 	cells = RoomTemplates.build(info)
+	grid = RoomTemplates.grid(info)
+	size = Vector2(grid * TILE)
 	tint = TINTS[info.type]
 	_overlay.material = Art.unshaded()
 	_overlay.draw.connect(_draw_overlay)
@@ -59,9 +61,9 @@ static func cell_center(cell: Vector2i) -> Vector2:
 
 
 func kind(cell: Vector2i) -> int:
-	if cell.x < 0 or cell.y < 0 or cell.x >= COLS or cell.y >= ROWS:
+	if cell.x < 0 or cell.y < 0 or cell.x >= grid.x or cell.y >= grid.y:
 		return RoomTemplates.WALL
-	return cells[cell.y * COLS + cell.x]
+	return cells[cell.y * grid.x + cell.x]
 
 
 func is_solid(cell: Vector2i) -> bool:
@@ -123,22 +125,22 @@ func door_at(pos: Vector2) -> Vector2i:
 		return Vector2i.ZERO
 	var dir := Vector2i.ZERO
 	if pos.x < 8.0: dir = Vector2i.LEFT
-	elif pos.x > SIZE.x - 8.0: dir = Vector2i.RIGHT
+	elif pos.x > size.x - 8.0: dir = Vector2i.RIGHT
 	elif pos.y < 8.0: dir = Vector2i.UP
-	elif pos.y > SIZE.y - 8.0: dir = Vector2i.DOWN
+	elif pos.y > size.y - 8.0: dir = Vector2i.DOWN
 	return dir if info.doors.has(dir) else Vector2i.ZERO
 
 
 ## Punto donde aparece el jugador al entrar por una puerta.
-static func entry_point(door: Vector2i) -> Vector2:
-	return SIZE / 2.0 + Vector2(door) * (SIZE / 2.0 - Vector2(30, 30))
+func entry_point(door: Vector2i) -> Vector2:
+	return size / 2.0 + Vector2(door) * (size / 2.0 - Vector2(30, 30))
 
 
 func random_floor(rng: RandomNumberGenerator, away_from: Vector2, min_distance: float) -> Vector2:
-	var best := SIZE / 2.0
+	var best := size / 2.0
 	var best_distance := -1.0
 	for attempt in 60:
-		var cell := Vector2i(rng.randi_range(2, COLS - 3), rng.randi_range(2, ROWS - 3))
+		var cell := Vector2i(rng.randi_range(2, grid.x - 3), rng.randi_range(2, grid.y - 3))
 		var pos := cell_center(cell)
 		if kind(cell) != RoomTemplates.FLOOR or not box_free(pos, 9.0):
 			continue
@@ -158,20 +160,20 @@ func update_flow(target: Vector2) -> void:
 	if goal == _flow_cell or is_solid(goal):
 		return
 	_flow_cell = goal
-	_flow.resize(COLS * ROWS)
+	_flow.resize(grid.x * grid.y)
 	_flow.fill(UNREACHABLE)
-	_flow[goal.y * COLS + goal.x] = 0
+	_flow[goal.y * grid.x + goal.x] = 0
 	var queue: Array[Vector2i] = [goal]
 	var head := 0
 	while head < queue.size():
 		var cell := queue[head]
 		head += 1
-		var next_distance := _flow[cell.y * COLS + cell.x] + 1
+		var next_distance := _flow[cell.y * grid.x + cell.x] + 1
 		for dir in MapGenerator.DIRS:
 			var next := cell + dir
-			if is_solid(next) or _flow[next.y * COLS + next.x] <= next_distance:
+			if is_solid(next) or _flow[next.y * grid.x + next.x] <= next_distance:
 				continue
-			_flow[next.y * COLS + next.x] = next_distance
+			_flow[next.y * grid.x + next.x] = next_distance
 			queue.append(next)
 
 
@@ -186,7 +188,7 @@ func flow_direction(pos: Vector2) -> Vector2:
 		var next := cell + dir
 		if is_solid(next):
 			continue
-		var distance := _flow[next.y * COLS + next.x]
+		var distance := _flow[next.y * grid.x + next.x]
 		if distance < best_distance:
 			best = next
 			best_distance = distance
@@ -196,7 +198,7 @@ func flow_direction(pos: Vector2) -> Vector2:
 # --- Dibujo ---
 
 func _on_border(cell: Vector2i) -> bool:
-	return cell.x == 0 or cell.y == 0 or cell.x == COLS - 1 or cell.y == ROWS - 1
+	return cell.x == 0 or cell.y == 0 or cell.x == grid.x - 1 or cell.y == grid.y - 1
 
 
 func _add_lamps() -> void:
@@ -206,15 +208,15 @@ func _add_lamps() -> void:
 		lamp.color = tint
 		lamp.energy = 0.55
 		lamp.texture_scale = 1.3
-		lamp.position = at * SIZE
+		lamp.position = at * size
 		add_child(lamp)
 
 
 func _draw() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(info.cell)
-	for y in ROWS:
-		for x in COLS:
+	for y in grid.y:
+		for x in grid.x:
 			var cell := Vector2i(x, y)
 			if kind(cell) == RoomTemplates.WALL:
 				_draw_wall(cell, rng)
@@ -254,7 +256,7 @@ func _draw_floor(cell: Vector2i, rng: RandomNumberGenerator) -> void:
 func _draw_wall(cell: Vector2i, rng: RandomNumberGenerator) -> void:
 	var at := Vector2(cell) * TILE
 	draw_rect(Rect2(at, Vector2(TILE, TILE)), Color("5a6988"))
-	var open_below := kind(cell + Vector2i.DOWN) != RoomTemplates.WALL and cell.y < ROWS - 1
+	var open_below := kind(cell + Vector2i.DOWN) != RoomTemplates.WALL and cell.y < grid.y - 1
 	if rng.randf() < 0.25:
 		draw_rect(Rect2(at + Vector2(4, 4), Vector2(8, 5)), Color("4d5b7a"))
 	# Bordes claros solo donde el muro da al suelo.
@@ -281,9 +283,9 @@ func _draw_overlay() -> void:
 	var warning := not active and phase > HAZARD_PERIOD - HAZARD_ON - HAZARD_WARN
 	if not (active or warning):
 		return
-	for y in ROWS:
-		for x in COLS:
-			if cells[y * COLS + x] != RoomTemplates.HAZARD:
+	for y in grid.y:
+		for x in grid.x:
+			if cells[y * grid.x + x] != RoomTemplates.HAZARD:
 				continue
 			var at := Vector2(x, y) * TILE
 			if warning:
@@ -298,7 +300,7 @@ func _draw_overlay() -> void:
 
 
 func _draw_door(dir: Vector2i) -> void:
-	var door := RoomTemplates.door_cells(dir)
+	var door := RoomTemplates.door_cells(dir, grid)
 	var rect := Rect2(Vector2(door[0]) * TILE, Vector2.ONE * TILE).merge(Rect2(Vector2(door[3]) * TILE, Vector2.ONE * TILE))
 	var color := Color("d6405a") if locked else Color("5bd97e")
 	var horizontal := dir.x == 0

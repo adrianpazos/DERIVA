@@ -117,7 +117,7 @@ func _report(result: String) -> void:
 	for info: RoomInfo in main.world.map.values():
 		rooms += int(info.cleared)
 	var boss := "jefe %s (%d golpes)" % [Run.format_time(Run.time - _boss_start), _hits - _hits_before_boss] if _boss_start > 0.0 else "sin jefe"
-	print("semilla %d: %s | %s | %d golpes | salas %d | %s" % [Run.seed_value, result, Run.format_time(Run.time), _hits, rooms, boss])
+	print("semilla %d: %s | %s | %d golpes | salas %d | %s | %d destruidos, %.0f por minuto" % [Run.seed_value, result, Run.format_time(Run.time), _hits, rooms, boss, Run.kills, Run.kills / maxf(Run.time, 1.0) * 60.0])
 
 
 func _capture(label: String) -> void:

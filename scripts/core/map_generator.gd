@@ -9,6 +9,12 @@ const DIRS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vecto
 const ROOM_COUNT := 12
 const MIN_BOSS_DISTANCE := 4
 const MAX_ATTEMPTS := 500
+## Tamaños de las 9 salas de combate de cada partida.
+const SIZE_MIX: Array[RoomInfo.Size] = [
+	RoomInfo.Size.SMALL, RoomInfo.Size.SMALL, RoomInfo.Size.SMALL,
+	RoomInfo.Size.MEDIUM, RoomInfo.Size.MEDIUM, RoomInfo.Size.MEDIUM, RoomInfo.Size.MEDIUM,
+	RoomInfo.Size.LARGE, RoomInfo.Size.LARGE,
+]
 
 
 static func generate(seed_value: int, room_count := ROOM_COUNT) -> Dictionary[Vector2i, RoomInfo]:
@@ -63,15 +69,37 @@ static func _assign_types(rooms: Dictionary[Vector2i, RoomInfo], rng: RandomNumb
 	var treasure := dead_ends[rng.randi_range(0, dead_ends.size() - 1)]
 	treasure.type = RoomInfo.Type.TREASURE
 
-	# Las plantillas se reparten sin repetir mientras alcancen.
-	var pool: Array[int] = []
-	for room: RoomInfo in rooms.values():
-		if room.type != RoomInfo.Type.COMBAT:
-			continue
-		if pool.is_empty():
-			pool.assign(range(RoomTemplates.COMBAT.size()))
-		room.template = pool.pop_at(rng.randi_range(0, pool.size() - 1))
+	_assign_templates(rooms, rng)
 	return true
+
+
+## Reparte tamaños y plantillas sin repetir mientras alcancen. Las salas junto
+## al inicio nunca son grandes.
+static func _assign_templates(rooms: Dictionary[Vector2i, RoomInfo], rng: RandomNumberGenerator) -> void:
+	var sizes: Array[RoomInfo.Size] = []
+	var pools := {}
+	# Las más cercanas eligen primero: así siempre les alcanza una no grande.
+	var pending: Array[RoomInfo] = []
+	for room: RoomInfo in rooms.values():
+		if room.type == RoomInfo.Type.COMBAT:
+			pending.append(room)
+	pending.sort_custom(func(a: RoomInfo, b: RoomInfo) -> bool:
+		return a.cell < b.cell if a.distance == b.distance else a.distance < b.distance)
+	for room in pending:
+		if sizes.is_empty():
+			sizes.assign(SIZE_MIX)
+		var pick := rng.randi_range(0, sizes.size() - 1)
+		while room.distance <= 1 and sizes[pick] == RoomInfo.Size.LARGE and sizes.any(_is_not_large):
+			pick = (pick + 1) % sizes.size()
+		room.size = sizes.pop_at(pick)
+		if not pools.has(room.size) or pools[room.size].is_empty():
+			pools[room.size] = RoomTemplates.indices(room.size)
+		var pool: Array[int] = pools[room.size]
+		room.template = pool.pop_at(rng.randi_range(0, pool.size() - 1))
+
+
+static func _is_not_large(size: RoomInfo.Size) -> bool:
+	return size != RoomInfo.Size.LARGE
 
 
 static func _neighbour_count(rooms: Dictionary[Vector2i, RoomInfo], cell: Vector2i) -> int:

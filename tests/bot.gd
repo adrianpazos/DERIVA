@@ -54,7 +54,7 @@ func _fight(player: Player) -> void:
 			move += (side.normalized() if side.length() > 0.5 else bullet.velocity.orthogonal().normalized()) * 2.2
 			if ahead < 22.0:
 				player.wants_dash = true
-	move += (Room.SIZE / 2.0 - player.position) / Room.SIZE * 1.6
+	move += (world.room.size / 2.0 - player.position) / world.room.size * 1.6
 	var probe := player.position + move.normalized() * 14.0
 	if world.room.hazard_at(probe):
 		move = -move
@@ -72,7 +72,7 @@ func _explore(player: Player) -> Vector2:
 	var dir := _next_door(world)
 	if dir == Vector2i.ZERO:
 		return Vector2.ZERO
-	var exit := Room.SIZE / 2.0 + Vector2(dir) * (Room.SIZE / 2.0 - Vector2(6, 6))
+	var exit := world.room.size / 2.0 + Vector2(dir) * (world.room.size / 2.0 - Vector2(6, 6))
 	return _path(room, player.position, exit)
 
 

@@ -3,6 +3,18 @@
 Las versiones 0.x son de desarrollo: el juego funciona, pero el contenido y el balance
 pueden cambiar. La 1.0.0 será la primera versión estable.
 
+## [0.2.0] - en desarrollo
+
+### Agregado
+
+- Salas de tres tamaños, con la cámara más cerca en las pequeñas y medianas.
+- 11 distribuciones de sala nuevas.
+
+### Cambiado
+
+- Más enemigos por oleada, y la siguiente llega antes de terminar la actual.
+- Se encuentra más energía para recuperar vida.
+
 ## [0.1.0] - 2026-12-22
 
 Primera versión jugable de inicio a fin.

@@ -133,7 +133,63 @@ Adrián dirige el diseño, juega y decide qué cambiar.
 | Versión | Objetivo |
 |---|---|
 | 0.1.0 | Primera versión jugable de inicio a fin |
-| 0.2.0 | Ajustes de dificultad, duración, sonido y control con jugadores reales |
-| 0.3.0 | Más variedad: enemigos, armas, mejoras y tipos de sala |
-| 0.4.0 | Más profundidad: varios sectores y mejoras permanentes |
+| 0.2.0 | Salas más intensas y más variedad: enemigos, minijefe, armas y mejoras |
+| 0.3.0 | Más mundo: salas especiales (tienda, retos, eventos) y un segundo sector |
+| 0.4.0 | Mejoras permanentes entre partidas |
 | 1.0.0 | Versión estable, con demo web |
+
+## 10. Plan de la 0.2.0: "Más máquinas"
+
+**Lo que dijo la primera partida:** la dificultad está bien, pero las salas son muy grandes
+para tan pocos enemigos y el juego se vuelve repetitivo.
+
+**Meta:** más acción en menos espacio, sin que el juego sea más difícil.
+
+### Salas más intensas
+
+- Tres tamaños: pequeña (28x14 celdas), mediana (32x16) y grande (40x20, la actual).
+- La cámara se acerca en las salas chicas, así todo se ve más grande.
+- La siguiente oleada llega cuando queda un enemigo, sin ratos vacíos.
+- Más enemigos por oleada, según el tamaño de la sala.
+- 11 plantillas nuevas: 5 pequeñas y 6 medianas. Con las grandes suman 21.
+- Cada partida mezcla 3 salas pequeñas, 4 medianas y 2 grandes.
+
+### Enemigos
+
+| Enemigo | Qué hace | Cómo se vence |
+|---|---|---|
+| Francotirador | Te marca con un láser y lanza un disparo muy rápido | Cubrirse o esquivar al destello |
+| Divisor | Al morir se parte en dos más pequeños y veloces | Elegir bien cuándo destruirlo |
+| Escudero | Avanza con un escudo que bloquea las balas de frente | Rodearlo o atravesarlo con el esquive |
+| **Capataz** (minijefe) | Golpea el suelo, lanza ondas y llama drones | Castigarlo cuando queda atascado |
+
+El Capataz ocupa una sala a mitad del mapa y da una mejora rara garantizada.
+
+### Armas y mejoras
+
+- **Lanzagranadas:** lento, con explosión en área.
+- **Arco eléctrico:** corto alcance; la descarga salta entre enemigos.
+- El depósito ofrece 2 armas al azar de las 4 disponibles.
+- **8 mejoras nuevas**, 4 de ellas raras, que cambian la forma de jugar:
+  - Reacción en cadena: los enemigos explotan al morir.
+  - Dron aliado: te sigue y dispara solo.
+  - Reflejos: esquivar una bala por poco ralentiza el tiempo un instante.
+  - Doble esquive: guardas dos cargas.
+
+### Etapas
+
+| Etapa | Resultado |
+|---|---|
+| 1. Salas (hecha) | Tamaños, cámara y nuevo ritmo de oleadas. **Prueba de Adrián** |
+| 2. Enemigos | Los tres nuevos y el Capataz. **Prueba de Adrián** |
+| 3. Armas y mejoras | 2 armas y 8 mejoras |
+| 4. Equilibrio | Ajustes con el bot y con partidas reales |
+| 5. Publicación | Historial de cambios, README, GIF y Release |
+
+### Cómo sabremos que está lista
+
+- Adrián ya no siente las salas vacías ni repetitivas.
+- La dificultad se mantiene: el bot recibe golpes parecidos a los de la 0.1.0 (de 2 a 11).
+- Ninguna partida automática se atasca y todas las pruebas pasan.
+
+**Fuera de la 0.2.0:** tienda, retos, eventos y segundo sector. Van en la 0.3.0.
