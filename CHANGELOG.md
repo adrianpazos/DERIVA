@@ -3,7 +3,9 @@
 Las versiones 0.x son de desarrollo: el juego funciona, pero el contenido y el balance
 pueden cambiar. La 1.0.0 será la primera versión estable.
 
-## [0.2.0] - en desarrollo
+## [0.2.0] - 2026-12-25
+
+Salas más intensas y con vida propia, enemigos nuevos y un ataque especial.
 
 ### Agregado
 

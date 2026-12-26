@@ -1,6 +1,6 @@
 # DERIVA
 
-> Plan de diseño. La versión 0.1.0 ya se juega de inicio a fin. Lo que sigue está en
+> Plan de diseño. La versión 0.2.0 ya se juega de inicio a fin. Lo que sigue está en
 > la sección 9.
 
 Roguelike de acción 2D visto desde arriba, en una estación espacial abandonada.
@@ -133,9 +133,10 @@ Adrián dirige el diseño, juega y decide qué cambiar.
 | Versión | Objetivo |
 |---|---|
 | 0.1.0 | Primera versión jugable de inicio a fin |
-| 0.2.0 | Salas más intensas y más variedad: enemigos, minijefe, armas y mejoras |
-| 0.3.0 | Más mundo: salas especiales (tienda, retos, eventos) y un segundo sector |
-| 0.4.0 | Mejoras permanentes entre partidas |
+| 0.2.0 | Salas más intensas y con vida: ambientes, objetos, sobrecarga, enemigos y minijefe |
+| 0.3.0 | Más opciones: armas y mejoras nuevas, algunas raras |
+| 0.4.0 | Más mundo: salas especiales (tienda, retos, eventos) y un segundo sector |
+| 0.5.0 | Mejoras permanentes entre partidas |
 | 1.0.0 | Versión estable, con demo web |
 
 ## 10. Plan de la 0.2.0: "Más máquinas"
@@ -173,12 +174,13 @@ Después de probar la etapa 1, las salas aún se sentían vacías y al juego "le
 | Escudero | Avanza con un escudo que bloquea las balas de frente | Rodearlo o atravesarlo con el esquive |
 | **Capataz** (minijefe) | Golpea el suelo, lanza ondas y llama drones | Castigarlo cuando queda atascado |
 
-El Capataz ocupa una sala a mitad del mapa y da una mejora rara garantizada.
+El Capataz ocupa una sala a mitad del mapa.
 
-### Armas y mejoras
+### Armas y mejoras (pasan a la 0.3.0)
 
 - **Lanzagranadas:** lento, con explosión en área.
 - **Arco eléctrico:** corto alcance; la descarga salta entre enemigos.
+- El Capataz dará una mejora rara garantizada.
 - El depósito ofrece 2 armas al azar de las 4 disponibles.
 - **8 mejoras nuevas**, 4 de ellas raras, que cambian la forma de jugar:
   - Reacción en cadena: los enemigos explotan al morir.
@@ -192,9 +194,7 @@ El Capataz ocupa una sala a mitad del mapa y da una mejora rara garantizada.
 |---|---|
 | 1. Salas (hecha) | Tamaños, cámara y nuevo ritmo de oleadas. **Prueba de Adrián** |
 | 2. Enemigos y ambientes (hecha) | Los tres nuevos y el Capataz. **Prueba de Adrián** |
-| 3. Armas y mejoras | 2 armas y 8 mejoras |
-| 4. Equilibrio | Ajustes con el bot y con partidas reales |
-| 5. Publicación | Historial de cambios, README, GIF y Release |
+| 3. Publicación (hecha) | Historial de cambios, README, GIF y Release |
 
 ### Cómo sabremos que está lista
 
@@ -202,4 +202,4 @@ El Capataz ocupa una sala a mitad del mapa y da una mejora rara garantizada.
 - La dificultad se mantiene: el bot recibe golpes parecidos a los de la 0.1.0 (de 2 a 11).
 - Ninguna partida automática se atasca y todas las pruebas pasan.
 
-**Fuera de la 0.2.0:** tienda, retos, eventos y segundo sector. Van en la 0.3.0.
+**Fuera de la 0.2.0:** tienda, retos, eventos y segundo sector. Van en la 0.4.0.
